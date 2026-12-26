@@ -3,10 +3,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Reset Radar · GPT 重置情报</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=donate2">
 <header><div class="wrap">
   <a class="brand" href="./"><svg width="36" height="36" viewBox="0 0 36 36" fill="none" stroke="white" stroke-width="2.3"><rect width="36" height="36" rx="11" fill="#255df5" stroke="none"/><path d="M29 18A11 11 0 1 1 18 7M24 18A6 6 0 1 1 18 12M18 18 28 8" stroke-linecap="round"/></svg>Reset Radar</a>
-  <nav><button id="support" aria-label="打赏支持"><i data-icon="heart"></i>打赏<span>支持</span></button><button id="sources"><i data-icon="database"></i>数据源</button><a href="https://github.com/Visuals-AI/gpt-reset-notification" target="_blank" rel="noopener"><i data-icon="git"></i>GitHub</a></nav>
+  <nav><a href="#donate" id="support" aria-label="打赏支持"><i data-icon="heart"></i>打赏<span>支持</span></a><button id="sources"><i data-icon="database"></i>数据源</button><a href="https://github.com/Visuals-AI/gpt-reset-notification" target="_blank" rel="noopener"><i data-icon="git"></i>GitHub</a></nav>
 </div></header>
 <main class="wrap">
   <div class="heading"><h1>GPT 重置情报</h1><div class="status"><span id="updated"></span><button id="refresh" title="重新载入数据" aria-label="重新载入数据"><i data-icon="refresh"></i></button></div></div>
@@ -37,5 +37,30 @@
   <footer>北京时间 UTC+8　·　每 3 小时采集一次　·　非 OpenAI 官方站点</footer>
 </main>
 <dialog><form method="dialog"><button aria-label="关闭">×</button></form><div id="modal"></div></dialog>
-<script src="data.js"></script><script src="app.js"></script>
+<dialog id="donate" aria-labelledby="donate-title">
+  <a id="dismiss" href="#" aria-label="关闭打赏">×</a>
+  <h2 id="donate-title">打赏支持</h2>
+  <p>感谢支持 Reset Radar！请用对应应用扫码，或长按保存图片。</p>
+  <div class="donations">
+    <div><b>微信</b><a href="wechat.png" download><img src="wechat.png" alt="微信打赏码" width="200" height="200"><span>保存图片</span></a></div>
+    <div><b>支付宝</b><a href="alipay.png" download><img src="alipay.png" alt="支付宝打赏码" width="200" height="200"><span>保存图片</span></a></div>
+  </div>
+</dialog>
+<script>
+  // Keep native keyboard handling where available and a fragment link otherwise.
+  const donateDialog = document.getElementById('donate')
+  if (typeof donateDialog.showModal === 'function') {
+    document.getElementById('support').addEventListener('click', event => {
+      donateDialog.showModal()
+      event.preventDefault()
+    })
+    document.getElementById('dismiss').addEventListener('click', event => {
+      if (donateDialog.open) {
+        donateDialog.close()
+        event.preventDefault()
+      }
+    })
+  }
+</script>
+<script src="data.js" defer></script><script src="app.js?v=donate2" defer></script>
 </html>

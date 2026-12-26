@@ -22,6 +22,11 @@ for(let [x,y,r] of [[0,0,7],[58,-72,5],[-55,-32,4],[78,33,4],[-26,86,3]]){
  rings+='<g transform="translate('+x+' '+y+')" fill="#2868ff"><circle r="'+3*r+'" opacity=".13"/><circle r="'+1.9*r+'" opacity=".22"/><circle r="'+r+'" stroke="white" stroke-width="1.6"/></g>'
 }
 scope.innerHTML=rings
+if (!window.snapshot) {
+ $('updated').textContent='数据加载失败，请刷新重试'
+ $('updated').parentNode.classList.add('warn')
+ $('refresh').onclick=()=>location.reload()
+} else {
 const {rows,stats:s,sources,updated}=window.snapshot
 const day=86400000
 const local=t=>new Date(+new Date(t)+8*3600000).toISOString()
@@ -181,19 +186,4 @@ for(const [key,name,description] of categories){
  if(pending)add(btn,'span',pending+' 起事件仍在观察中')
  btn.onclick=()=>showEvents(group,name,description)
 }
-
-$('support').onclick=()=>{
- modal('打赏支持',['感谢支持 Reset Radar！请用对应应用扫码，或长按保存图片。'])
- const group=add($('modal'),'div','','donations')
- for(const [name,file] of [['微信','wechat.png'],['支付宝','alipay.png']]){
-  const card=add(group,'div')
-  const a=add(card,'a')
-  a.href=file
-  a.download=file
-  const img=add(a,'img')
-  img.alt=name+'打赏码'
-  img.src=file
-  add(card,'b',name)
-  add(a,'span','保存图片')
- }
 }
