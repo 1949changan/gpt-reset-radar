@@ -1,0 +1,107 @@
+name: GPT reset monitor
+
+on:
+  push:
+    branches: [master]
+  schedule:
+    - cron: '17 2-23/3 * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 运行模式
+        type: choice
+        options: [preview, test-mail, send]
+        default: preview
+
+permissions:
+  contents: write
+
+concurrency:
+  group: reset-monitor
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    outputs:
+      uploaded: ${{ steps.upload.outcome }}
+    env:
+      MODE: ${{ inputs.mode || 'send' }}
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install -r requirements.txt
+          python -m unittest -v
+      - name: Read delivery history
+        if: env.MODE != 'test-mail'
+        run: |
+          mkdir -p .state
+          ref=$(git ls-remote origin refs/heads/monitor-state)
+          if [[ -n "$ref" ]]; then
+            git fetch --depth=1 origin refs/heads/monitor-state
+            git rev-parse FETCH_HEAD > .state/parent
+            git show FETCH_HEAD:sent.json > .state/sent.json
+          fi
+      - name: Check announcements
+        env:
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          MAIL_FROM: ${{ secrets.MAIL_FROM }}
+          MAIL_TO: ${{ secrets.MAIL_TO }}
+          X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN }}
+          X_ACCOUNTS: ${{ vars.X_ACCOUNTS }}
+        run: |
+          case "$MODE" in
+            preview) python monitor.py ;;
+            test-mail) python monitor.py --test-mail ;;
+            send)
+              rm -f site/data.js
+              if [[ -z "$SMTP_HOST$SMTP_USER$MAIL_TO$SMTP_PASSWORD" || "$GITHUB_EVENT_NAME" == push ]]; then
+                python monitor.py --site
+              else
+                python monitor.py --site --send
+              fi ;;
+            *) exit 1 ;;
+          esac
+      - name: Persist successful deliveries even if another feed failed
+        if: always() && env.MODE == 'send'
+        run: |
+          [[ -f .state/delivered ]] || exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          parents=()
+          if [[ -f .state/parent ]]; then
+            parents=(-p "$(cat .state/parent)")
+          fi
+          blob=$(git hash-object -w .state/sent.json)
+          tree=$(printf '100644 blob %s\tsent.json\n' "$blob" | git mktree)
+          commit=$(git commit-tree "$tree" "${parents[@]}" -m 'Record delivered reset alerts')
+          git push origin "$commit:refs/heads/monitor-state"
+
+      - uses: actions/upload-pages-artifact@v3
+        id: upload
+        if: always() && env.MODE == 'send' && hashFiles('site/data.js') != '' && hashFiles('site/index.html') != ''
+        with:
+          path: site
+
+  publish:
+    needs: check
+    if: always() && !cancelled() && needs.check.outputs.uploaded == 'success'
+    permissions:
+      pages: write
+      id-token: write
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Publish dashboard
+        id: deploy
+        uses: actions/deploy-pages@v4

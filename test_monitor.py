@@ -1,0 +1,102 @@
+import os
+import sys
+import tempfile
+import unittest
+from datetime import datetime
+from pathlib import Path
+from unittest.mock import Mock, patch
+
+import monitor as app
+
+NOW = datetime(2026, 12, 25, 19, tzinfo=app.UTC)
+
+
+def post(text):
+    return app.Post("OpenAI", "https://example.org/post", NOW, text)
+
+
+class MonitorTests(unittest.TestCase):
+    def test_plans(self):
+        for line in ["We'll reset Codex limits at 5pm PT.",
+                     "ChatGPT message limits will be reset tomorrow.",
+                     "We plan to reset usage limits on Friday."]:
+            with self.subTest(line=line):
+                self.assertEqual(app.match(post(line))[0], "重置预告")
+
+    def test_christmas(self):
+        result = app.match(post("For Christmas, we have **reset rate limits and doubled usage**."))
+        self.assertEqual(result[0], "已宣布重置")
+
+    def test_noise(self):
+        for text in ["Degraded performance in ChatGPT", "Merry Christmas!",
+                     "Introducing GPT-6", "Usage limits have doubled today.",
+                     "We won't reset limits tomorrow.", "Will everyone get a full reset?",
+                     "Limits reset every Friday.", "Everyone can redeem a banked reset.",
+                     "We're investigating usage limits resetting unexpectedly.",
+                     "We reset your password today. Check your usage limits.",
+                     "We reset API rate limits today."]:
+            with self.subTest(text=text):
+                self.assertIsNone(app.match(post(text)))
+
+    def test_dedup_and_update(self):
+        plan = post("We'll reset limits tomorrow at 8 PM PT.")
+        pending, _, body = app.digest([plan, plan], {}, NOW)
+        self.assertEqual(len(pending), 1)
+        self.assertIn("8 PM PT", body)
+        self.assertIn("2026-12-26 03:00", body)
+        self.assertFalse(app.digest([plan], pending, NOW)[0])
+        self.assertTrue(app.digest([post("We've reset usage limits.")], pending, NOW)[0])
+
+    def test_atom(self):
+        xml = b"""<feed xmlns="http://www.w3.org/2005/Atom"><entry>
+        <updated>2026-12-25T20:00:00Z</updated><link href="https://example.org/"/>
+        <title>Resolved</title><summary type="html">We reset &lt;b&gt;limits&lt;/b&gt; today.</summary>
+        </entry></feed>"""
+        item, = app.parse_feed("status", xml, NOW)
+        self.assertTrue(app.match(item))
+        with self.assertRaises(ValueError):
+            list(app.parse_feed("status", b"<html>Forbidden</html>", NOW))
+
+    def test_short_x_plans(self):
+        for text in ["Reset lands before 1pm PST today.", "Second reset landing tomorrow by 4pm PST."]:
+            url = "https://x.com/thsottiaux/status/123"
+            direct = app.Post("X @thsottiaux", url, NOW, text)
+            archive = app.Post(app.ARCHIVE, url, NOW, "Announced: " + text)
+            self.assertEqual(app.match(direct)[0], "重置预告")
+            self.assertEqual(len(app.digest([direct, archive], {}, NOW)[0]), 1)
+        self.assertIsNone(app.match(app.Post("X @sama", url, NOW, "Password reset lands today.")))
+
+    def test_x(self):
+        session = Mock()
+        page = {"includes": {"users": [{"id": "1", "username": "sama"}]},
+                "data": [{"author_id": "1", "id": "42", "created_at": "2026-12-25T20:00:00Z",
+                          "text": "short", "note_tweet": {"text": "We reset limits."}}],
+                "meta": {"next_token": "cursor"}}
+        session.get.return_value.json.side_effect = [page, {"meta": {"result_count": 0}}]
+        item, = app.x_posts(session, "token", NOW)
+        self.assertEqual(item.url, "https://x.com/sama/status/42")
+        self.assertTrue(app.match(item))
+        self.assertEqual(session.get.call_count, 2)
+
+    @patch("sys.stdout")
+    @patch.dict(os.environ, dict(SMTP_HOST="example", SMTP_USER="me", SMTP_PASSWORD="test",
+                                MAIL_TO="recipient"), clear=True)
+    @patch("monitor.requests.Session")
+    @patch("monitor.parse_feed")
+    @patch("monitor.send")
+    def test_delivery(self, send, parse, session, stdout):
+        parse.return_value = [post("We have reset limits.")]
+        with tempfile.TemporaryDirectory() as tmp:
+            state = Path(tmp) / "sent.json"
+            with patch.object(sys, "argv", ["monitor", "--send", "--state", str(state)]):
+                send.side_effect = OSError()
+                with self.assertRaises(OSError):
+                    app.main()
+                self.assertFalse(state.exists())
+                send.side_effect = None
+                parse.side_effect = [ValueError(), [], [], [], parse.return_value]
+                self.assertEqual(app.main(), 1)
+                self.assertTrue(state.exists())
+                parse.side_effect = None
+                self.assertEqual(app.main(), 0)
+                self.assertEqual(send.call_count, 2)

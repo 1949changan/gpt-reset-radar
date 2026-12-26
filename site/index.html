@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reset Radar · GPT 重置情报</title>
+<link rel="stylesheet" href="style.css">
+<header><div class="wrap">
+  <a class="brand" href="./"><svg width="36" height="36" viewBox="0 0 36 36" fill="none" stroke="white" stroke-width="2.3"><rect width="36" height="36" rx="11" fill="#255df5" stroke="none"/><path d="M29 18A11 11 0 1 1 18 7M24 18A6 6 0 1 1 18 12M18 18 28 8" stroke-linecap="round"/></svg>Reset Radar</a>
+  <nav><button id="sources"><i data-icon="database"></i>数据源</button><a href="https://github.com/Visuals-AI/gpt-reset-notification" target="_blank" rel="noopener"><i data-icon="git"></i>GitHub</a></nav>
+</div></header>
+<main class="wrap">
+  <div class="heading"><h1>GPT 重置情报</h1><div class="status"><span id="updated"></span><button id="refresh" title="重新载入数据" aria-label="重新载入数据"><i data-icon="refresh"></i></button></div></div>
+  <div class="grid">
+    <section class="hero">
+      <div class="radar" aria-hidden="true"><div class="beam"></div><svg viewBox="-160 -160 320 320" id="scope"></svg></div>
+      <button class="label" id="why">重置概率参考<i data-icon="info"></i></button>
+      <div class="metric"><strong id="rate"></strong><span id="badge"></span></div>
+      <div id="basis"></div>
+      <div class="signal"><i data-icon="radio"></i><div><b id="summary"></b><p id="detail"></p></div></div>
+    </section>
+    <section class="calendar">
+      <div class="row"><h2>重置日历</h2><div class="month"><button id="prev" aria-label="上个月">‹</button><b id="month"></b><button id="next" aria-label="下个月">›</button></div></div>
+      <div id="days"></div>
+      <div class="legend"><span><em></em>重置预告</span><span><em class="done"></em>已重置</span></div>
+    </section>
+  </div>
+  <section class="feed">
+    <div class="row"><h2>情报动态 <small id="count"></small></h2><div class="tabs"><button data-filter="all">全部</button><button data-filter="plan">重置预告</button><button data-filter="done">已重置</button></div></div>
+    <button id="clear" hidden></button>
+    <div id="posts"></div><button id="more">加载更多 ↓</button>
+  </section>
+  <footer>北京时间 UTC+8　·　每 3 小时采集一次　·　非 OpenAI 官方站点</footer>
+</main>
+<dialog><form method="dialog"><button aria-label="关闭">×</button></form><div id="modal"></div></dialog>
+<script src="data.js"></script><script src="app.js"></script>
+</html>

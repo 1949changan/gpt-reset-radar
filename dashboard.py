@@ -1,0 +1,58 @@
+"""Build a public snapshot from the same feed responses used for alerts."""
+import json
+import re
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+DAY = timedelta(days=1)
+
+
+def record(post, match):
+    if not post.url.startswith("https://"):
+        return
+    archive = post.source.startswith("Retro AI Tracker")
+    result = match(post)
+    if archive:
+        body = post.text.split("\n", 1)[-1].strip()
+        excerpt = body.split("“", 1)[-1].split("”", 1)[0]
+        done = "Completed:" in body
+        plan = "Announced:" in body or bool(re.search(
+            r"second reset landing|tomorrow, we reset again", excerpt, re.I))
+        if "Banked reset:" in body:
+            return
+    elif result:
+        excerpt = result[1]
+        done = result[0] == "已宣布重置"
+        plan = result[0] == "重置预告"
+    else:
+        return
+    return dict(url=post.url, source=post.source, time=post.date.isoformat(),
+                quote=" ".join(excerpt.split()[:24]), plan=plan, done=done, archive=archive)
+
+
+def analyze(rows, now):
+    dates = [(r, datetime.fromisoformat(r["time"]))
+             for r in rows if r["archive"]]
+    finishes = sorted(t for r, t in dates if r["done"])
+    plans = {t for r, t in dates if r["plan"] and t <= now - DAY}
+    hits = sum(any(t < end <= t + DAY for end in finishes) for t in plans)
+    # Exclude the first (possibly incomplete) day and today.
+    zone = timezone(timedelta(hours=8))
+    today = now.astimezone(zone).date()
+    start = max(today - 60 * DAY, min((t.astimezone(zone).date() + DAY for _, t in dates), default=today))
+    days = {t.astimezone(zone).date() for t in finishes}
+    return dict(hits=hits, plans=len(plans), days=(today-start).days,
+                activeDays=sum(start <= d < today for d in days))
+
+
+def build(posts, now, failures, feeds, token, match):
+    unique = {}
+    for post in posts:
+        row = record(post, match)
+        if row and (row["archive"] or row["url"] not in unique):
+            unique[row["url"]] = row
+    rows = sorted(unique.values(), key=lambda r: r["time"], reverse=True)
+    sources = {name: name not in failures for name in feeds}
+    sources["X API"] = "X" not in failures if token else None
+    data = dict(updated=now.isoformat(), rows=rows, sources=sources, stats=analyze(rows, now))
+    Path("site/data.js").write_text("window.snapshot=" + json.dumps(data, ensure_ascii=False) + ";\n", "utf8")
