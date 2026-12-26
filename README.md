@@ -45,7 +45,7 @@ Reset Radar 每 3 小时检查 ChatGPT 和 Codex 的公开重置消息。你可�
 
 | Secret | 用途 |
 | --- | --- |
-| SMTP_HOST | 发件服务器，例如 smtp.qq.com |
+| SMTP_HOST | 发件服务器。126 邮箱填 smtp.126.com，主机不匹配时自动使用 smtp.126.com 的 465 端口 |
 | SMTP_USER | SMTP 登录名，通常是完整邮箱 |
 | SMTP_PASSWORD | SMTP 授权码或应用密码 |
 | MAIL_TO | 收件邮箱 |

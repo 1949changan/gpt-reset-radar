@@ -89,6 +89,15 @@ class MonitorTests(unittest.TestCase):
             app.send("test", "message")
         smtp.assert_not_called()
 
+    @patch.dict(os.environ, dict(SMTP_HOST="wrong.example", SMTP_PORT="587", SMTP_USER="name@126.com",
+                                 SMTP_PASSWORD="test", MAIL_TO="recipient"), clear=True)
+    @patch("monitor.smtplib.SMTP_SSL")
+    @patch("sys.stdout")
+    def test_126_host(self, stdout, smtp):
+        smtp.return_value.esmtp_features = {}
+        app.send("test", "message")
+        self.assertEqual(smtp.call_args.args, ("smtp.126.com", 465))
+
     @patch("sys.stdout")
     @patch.dict(os.environ, dict(SMTP_HOST="example", SMTP_USER="me", SMTP_PASSWORD="test",
                                 MAIL_TO="recipient"), clear=True)

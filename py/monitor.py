@@ -158,7 +158,8 @@ def send(subject, body):
     sender = (env.get("MAIL_FROM") or user).strip()
     if host.lower() == "smtp.126.com" or user.lower().endswith("@126.com"):
         if host.lower() != "smtp.126.com":
-            raise ValueError("126 邮箱请核对 SMTP_HOST，应为 smtp.126.com")
+            print("::warning::126 邮箱与 SMTP_HOST 不匹配，自动使用网易 126 的 TLS 发信服务")
+            host, port = "smtp.126.com", 465
         if not re.fullmatch(r"[^@\s]+@126\.com", user, re.I):
             raise ValueError("126 邮箱的 SMTP_USER 应填写完整邮箱地址")
         if sender.lower() != user.lower():
