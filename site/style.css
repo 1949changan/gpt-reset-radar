@@ -84,3 +84,27 @@ form button{float:right;font-size:25px;line-height:1}
 dialog p,#posts>p{margin:16px 0;color:var(--muted)}
 @media(max-width:960px){.grid{grid-template-columns:1.3fr 1fr}.hero{padding:23px}.radar{top:38%;right:-9%}.signal{margin-top:40px}.calendar{padding:18px 13px}strong{font-size:68px}}
 @media(max-width:760px){.grid{grid-template-columns:1fr;gap:14px}.heading{margin:20px 0 14px;align-items:start;flex-direction:column}h1{font-size:24px}.hero{min-height:280px}.feed{margin-top:14px;padding:0 16px}.brand{font-size:18px;gap:6px}.brand svg{width:30px}nav{gap:14px;font-size:12px}header .wrap{height:60px}.calendar{padding:18px}.post{align-items:start;gap:10px;position:relative}.post a{position:absolute;right:0;top:22px;font-size:0}.meta{gap:6px}.meta span{display:none}.meta time{width:100%;font-size:12px}.post>i{padding:7px;border-radius:9px}.post h3{font-size:15px}.tabs button{padding:4px 8px;font-size:12px}.feed h2{font-size:16px}.feed .row{flex-wrap:wrap;gap:8px}.metric{gap:7px}.signal b{font-size:14px}.radar{width:min(56%,265px);top:34%}#badge{font-size:11px;padding:3px 5px}#basis{font-size:12px;max-width:68%}strong{font-size:56px}.signal{margin-top:29px}footer{font-size:11px}}
+.events{padding:21px 28px 16px;margin-top:22px}
+.events p,#method,#groups span,.event-list span{font-size:13px;color:var(--muted)}
+#method{display:flex;align-items:center;gap:5px}
+#groups{display:grid;grid-template-columns:repeat(3,1fr);margin:18px -22px}
+#groups button{padding:0 22px;align-self:start}
+#groups button+button{border-left:1px solid var(--line)}
+#groups .percent{color:var(--blue);font:700 25px Arial;letter-spacing:-.6px}
+#groups .view,.event-list a,#method:hover{color:var(--blue)}
+#groups button:hover .view,.event-list a:hover{text-decoration:underline}
+.track{height:7px;background:#edf2fa;border-radius:5px;margin:10px 0}
+.track div{height:100%;border-radius:5px;background:#477aff}
+.event-list>div{padding:12px 0;border-top:1px solid var(--line)}
+.event-list>div>div{display:flex;justify-content:space-between;flex-wrap:wrap;font-size:13px;margin-top:5px}
+dialog{max-height:80vh}
+@media(max-width:760px){
+.events{padding:17px;margin-top:14px}
+.events h2{font-size:16px}
+.events p,#method{font-size:12px}
+#groups{grid-template-columns:1fr;gap:20px;margin:16px 0}
+#groups button{padding:0}
+#groups button+button{border:0}
+#groups .percent{font-size:21px}
+.track{margin:6px 0}
+}

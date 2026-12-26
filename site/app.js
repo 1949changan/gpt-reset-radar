@@ -66,7 +66,7 @@ $('why').onclick=()=>modal('如何估算重置概率',[
  '按最近一次采集时的情报判断。若最新重置消息含预告且发布未满 24 小时，显示历史预告后 24 小时内出现完成记录的比例。',
  '历史样本来自 Retro AI Tracker 的 Codex 存档。已满 24 小时的 '+s.plans+' 条预告里，'+s.hits+' 条随后出现完成记录。按发帖时间配对，同一完成记录可能对应多条预告。',
  '没有新预告时，显示最近 '+s.days+' 个完整北京时间自然日中有完成记录的天数比例（'+s.activeDays+' 天）。两种口径分别至少需要 5 条预告或 14 天样本。',
- '存档存在漏报和延迟。统计不含重置券，不推测故障或节日的影响，也无法保证个人账号到账。'
+ '存档存在漏报和延迟。统计不含重置券，故障、节日和发布的历史比例单独列出，不与预告概率相加，也无法保证个人账号到账。'
 ])
 $('sources').onclick=()=>modal('数据源',Object.entries(sources).map(([name,status])=>name+'　·　'+(status===null?'未配置':status?'采集成功':'采集失败')).concat('转引内容来自第三方存档，点开原帖可核对。日历按发帖时间归档。'))
 let month=date(updated).slice(0,7),selected='',filter='all',limit=6
@@ -133,3 +133,50 @@ $('clear').onclick=()=>{selected='';render()}
 $('more').onclick=()=>{limit+=6;feed()}
 document.querySelectorAll('[data-filter]').forEach(btn=>btn.onclick=()=>{filter=btn.dataset.filter;limit=6;feed()})
 render()
+
+const eventData=window.snapshot.events
+const categories=[
+ ['outages','服务故障','OpenAI 状态页列出的性能下降、部分中断和全面中断，覆盖全部服务。按事件 ID 去重，从首次异常开始计算。'],
+ ['holidays','重大节日','按美国太平洋时间当日零点起算。包括元旦、美国独立日、美国劳动节、万圣节、美国感恩节和圣诞节。'],
+ ['releases','重大版本发布','按 OpenAI 新闻发布时刻起算。匹配标题以 Introducing GPT 加数字版本开头的发布公告，以及 GPT 新一代模型的首发公告。包括细分型号。']
+]
+$('method').onclick=()=>modal('统计口径',[
+ '仅统计重置存档覆盖范围内、已经过满 24 小时的事件。每个事件发生后至第 24 小时结束前（含终点），出现至少一条 Codex 重置完成记录就计一次。未满 24 小时的事件暂不计入。',
+ ...categories.map(([,name,description])=>name+' · '+description),
+ '各来源的历史长度不同。重置存档可能遗漏或延迟，同一条完成消息可能对应多个事件。少于 10 个样本时标注小样本。'
+])
+function showEvents(group,name,description){
+ modal(name+' · 24 小时记录',[description,'以下为北京时间。只显示每个事件后的首条完成记录。'])
+ const box=$('modal')
+ const list=add(box,'div','','event-list')
+ for(const item of group.items){
+  const entry=add(list,'div')
+  const title=add(entry,item.url?'a':'b',item.name+(item.url?' ↗':''))
+  if(item.url){title.href=item.url;title.target='_blank';title.rel='noopener noreferrer'}
+  const line=add(entry,'div')
+  add(line,'time',date(item.time).slice(0,4)+'/'+stamp(item.time))
+  if(item.reset){
+   const link=add(line,'a','重置 '+stamp(item.reset)+' ↗')
+   link.href=item.link;link.target='_blank';link.rel='noopener noreferrer'
+  }else add(line,'span',item.pending?'观察中':'未见完成记录')
+ }
+ if(!group.items.length)add(list,'p','当前存档范围内没有对应事件。')
+ document.querySelector('dialog').scrollTop=0
+}
+for(const [key,name,description] of categories){
+ const group=eventData?.[key]
+ const btn=add($('groups'),'button')
+ const top=add(btn,'div','','row')
+ add(top,'b',name)
+ const value=group?.total?Number((group.hits/group.total*100).toFixed(1)):null
+ add(top,'b',value===null?'—':value+'%','percent')
+ const track=add(btn,'div','','track')
+ add(track,'div').style.width=(value||0)+'%'
+ const foot=add(btn,'div','','row')
+ if(!group){add(foot,'span','数据暂不可用');btn.disabled=true;continue}
+ const pending=group.items.length-group.total
+ add(foot,'span',group.total?group.hits+' / '+group.total+' 次'+(group.total<10?' · 小样本':''):'暂无完整样本')
+ add(foot,'span','查看明细 ›','view')
+ if(pending)add(btn,'span',pending+' 起事件仍在观察中')
+ btn.onclick=()=>showEvents(group,name,description)
+}

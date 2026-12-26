@@ -4,6 +4,8 @@ import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from events import analyze_events
+
 DAY = timedelta(days=1)
 
 
@@ -45,7 +47,7 @@ def analyze(rows, now):
                 activeDays=sum(start <= d < today for d in days))
 
 
-def build(posts, now, failures, feeds, token, match):
+def build(posts, now, failures, feeds, token, match, outages, launches):
     unique = {}
     for post in posts:
         row = record(post, match)
@@ -55,4 +57,5 @@ def build(posts, now, failures, feeds, token, match):
     sources = {name: name not in failures for name in feeds}
     sources["X API"] = "X" not in failures if token else None
     data = dict(updated=now.isoformat(), rows=rows, sources=sources, stats=analyze(rows, now))
+    data["events"] = analyze_events(rows, now, outages, launches)
     Path("site/data.js").write_text("window.snapshot=" + json.dumps(data, ensure_ascii=False) + ";\n", "utf8")

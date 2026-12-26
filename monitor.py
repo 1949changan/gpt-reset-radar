@@ -214,21 +214,26 @@ def main():
     session.mount("https://", HTTPAdapter(max_retries=Retry(total=2, backoff_factor=1,
                   status_forcelist=[500, 502, 503, 504], respect_retry_after_header=False)))
 
+    from events import HISTORY, NEWS, STATUS, incidents, releases
+
     def fetch(source):
         if source == "X":
             return x_posts(session, token, since)
         response = session.get(FEEDS[source], timeout=30)
         response.raise_for_status()
-        start = now - timedelta(days=180) if args.site and source == ARCHIVE else since
+        start = now - timedelta(days=180) if args.site and source in (ARCHIVE, NEWS) else since
         return parse_feed(source, response.content, start)
 
     token = os.getenv("X_BEARER_TOKEN")
     if not token:
         print("::warning::未配置 X_BEARER_TOKEN，跳过 X")
-    posts, failures, history = [], [], []
+    posts, failures, history, launches = [], [], [], None
     for source in (["X"] if token else []) + list(FEEDS):
         try:
             items = list(fetch(source))
+            if args.site and source == NEWS:
+                launches = releases(items)
+                items = [p for p in items if p.date >= since]
             history.extend(items)
             items = [p for p in items if p.date >= since]
             posts.extend(items)
@@ -239,7 +244,15 @@ def main():
             print(f"::error::{source} 抓取失败 {type(exc).__name__} {code}")
     if args.site and ARCHIVE not in failures:
         from dashboard import build
-        build(history, now, failures, FEEDS, token, match)
+        outages = None
+        try:
+            response = session.get(HISTORY, timeout=30)
+            response.raise_for_status()
+            outages = incidents(response.content.decode("utf8"))
+        except Exception as exc:
+            failures.append(STATUS)
+            print(f"::error::{STATUS} 抓取失败 {type(exc).__name__}")
+        build(history, now, failures, {**FEEDS, STATUS: HISTORY}, token, match, outages, launches)
     seen = json.loads(args.state.read_text("utf-8")) if args.state.exists() else {}
     pending, subject, body = digest(posts, seen, now)
     print(f"新提醒 {len(pending)} 条")
