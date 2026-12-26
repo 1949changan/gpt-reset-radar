@@ -51,9 +51,8 @@ Reset Radar 每 3 小时检查 ChatGPT 和 Codex 的公开重置消息。你可�
 | MAIL_TO | 收件邮箱 |
 | SMTP_PORT | 默认 465 使用 TLS，其他端口如 587 使用 STARTTLS |
 | MAIL_FROM | 默认使用 SMTP_USER，登录名不是邮箱时需另填有效地址 |
-| X_BEARER_TOKEN | 启用 [X 最近搜索](https://docs.x.com/x-api/posts/search-recent-posts)，请先确认 API 权限和费用 |
 
-默认关注 OpenAI、OpenAIDevs、ChatGPTapp、sama、thsottiaux。可在 **Variables** 添加 X_ACCOUNTS，用逗号分隔账号名，不带 @。未配置令牌时仍会使用第三方存档。看板公开展示命中的帖子片段和原帖链接。
+默认关注 OpenAI、OpenAIDevs、ChatGPTapp、sama、thsottiaux。可在 **Variables** 添加 X_ACCOUNTS，用逗号分隔账号名，不带 @。仅通过公开存档匹配这些账号，不直接请求 X API。看板公开展示命中的帖子片段和原帖链接。
 
 首次发信回看 72 小时。工作流使用内置 GITHUB_TOKEN 的 contents: write 权限在 monitor-state 分支保存已发送消息的指纹和时间。请允许机器人向该分支推送。SMTP 失败不会标为已发，发送成功但保存失败可能导致下次重发。
 

@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from datetime import datetime
 from pathlib import Path
-from unittest.mock import Mock, patch
+from unittest.mock import patch
 
 import monitor as app
 
@@ -66,17 +66,15 @@ class MonitorTests(unittest.TestCase):
             self.assertEqual(len(app.digest([direct, archive], {}, NOW)[0]), 1)
         self.assertIsNone(app.match(app.Post("X @sama", url, NOW, "Password reset lands today.")))
 
-    def test_x(self):
-        session = Mock()
-        page = {"includes": {"users": [{"id": "1", "username": "sama"}]},
-                "data": [{"author_id": "1", "id": "42", "created_at": "2026-12-25T20:00:00Z",
-                          "text": "short", "note_tweet": {"text": "We reset limits."}}],
-                "meta": {"next_token": "cursor"}}
-        session.get.return_value.json.side_effect = [page, {"meta": {"result_count": 0}}]
-        item, = app.x_posts(session, "token", NOW)
-        self.assertEqual(item.url, "https://x.com/sama/status/42")
-        self.assertTrue(app.match(item))
-        self.assertEqual(session.get.call_count, 2)
+    @patch.dict(os.environ, dict(SMTP_HOST="example", SMTP_USER="me", SMTP_PASSWORD="test",
+                                 MAIL_TO="recipient"), clear=True)
+    @patch("monitor.smtplib.SMTP_SSL")
+    def test_mail_login(self, smtp):
+        client = smtp.return_value
+        client.esmtp_features = {"auth": "PLAIN LOGIN"}
+        app.send("test", "message")
+        client.auth.assert_called_once_with("LOGIN", client.auth_login, initial_response_ok=False)
+        client.send_message.assert_called_once()
 
     @patch("sys.stdout")
     @patch.dict(os.environ, dict(SMTP_HOST="example", SMTP_USER="me", SMTP_PASSWORD="test",

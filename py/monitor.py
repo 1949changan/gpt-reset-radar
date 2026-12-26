@@ -86,33 +86,6 @@ def parse_feed(source, data, since):
         raise ValueError("订阅缺少日期或链接")
 
 
-def x_posts(session, token, since):
-    names = os.getenv("X_ACCOUNTS") or ACCOUNTS
-    handles = [x.strip() for x in names.split(",")]
-    if not all(re.fullmatch(r"\w{1,15}", x, re.ASCII) for x in handles):
-        raise ValueError("X_ACCOUNTS 格式错误")
-    query = "(" + " OR ".join("from:" + x for x in handles) + ") -is:retweet"
-    params = {"query": query, "max_results": 100, "tweet.fields": "created_at,author_id,note_tweet",
-              "expansions": "author_id", "start_time": since.strftime("%Y-%m-%dT%H:%M:%SZ")}
-    while True:
-        response = session.get("https://api.x.com/2/tweets/search/recent", params=params,
-                               headers={"Authorization": "Bearer " + token}, timeout=25)
-        response.raise_for_status()
-        page = response.json()
-        if page.get("errors"):
-            raise ValueError("X 返回不完整结果")
-        users = {u["id"]: u["username"] for u in page.get("includes", {}).get("users", [])}
-        for tweet in page.get("data", []):
-            name = users[tweet["author_id"]]
-            yield Post("X @" + name, f"https://x.com/{name}/status/{tweet['id']}",
-                       datetime.fromisoformat(tweet["created_at"].replace("Z", "+00:00")),
-                       tweet.get("note_tweet", {}).get("text") or tweet["text"])
-        cursor = page["meta"].get("next_token")
-        if not cursor:
-            return
-        params["next_token"] = cursor
-
-
 RESET = r"\b(?:reset(?:s|ting)?|refresh(?:ed|ing)?|replenish(?:ed|ing)?)\b"
 LIMIT = r"\b(?:limits?|quotas?|allowances?|usage|caps?)\b"
 EXCLUDE = re.compile(
@@ -180,7 +153,7 @@ def digest(posts, seen, now):
 
 def send(subject, body):
     env = os.environ
-    host, user, password = (env[k] for k in ("SMTP_HOST", "SMTP_USER", "SMTP_PASSWORD"))
+    host, user, password = (env[k].strip() for k in ("SMTP_HOST", "SMTP_USER", "SMTP_PASSWORD"))
     port = int(env.get("SMTP_PORT") or 465)
     message = EmailMessage()
     message["Subject"] = subject
@@ -192,8 +165,17 @@ def send(subject, body):
     with client:
         if port != 465:
             client.starttls(context=context)
-        client.login(user, password)
+        client.ehlo()
+        print("SMTP TLS 已连接，开始认证")
+        # Some providers require separate username and password challenges.
+        if "LOGIN" in client.esmtp_features.get("auth", "").upper().split():
+            client.user, client.password = user, password
+            client.auth("LOGIN", client.auth_login, initial_response_ok=False)
+        else:
+            client.login(user, password, initial_response_ok=False)
+        print("SMTP 认证成功，提交邮件")
         client.send_message(message)
+        print("SMTP 服务器已接受邮件")
 
 
 def main():
@@ -217,18 +199,13 @@ def main():
     from events import HISTORY, NEWS, STATUS, incidents, releases
 
     def fetch(source):
-        if source == "X":
-            return x_posts(session, token, since)
         response = session.get(FEEDS[source], timeout=30)
         response.raise_for_status()
         start = now - timedelta(days=180) if args.site and source in (ARCHIVE, NEWS) else since
         return parse_feed(source, response.content, start)
 
-    token = os.getenv("X_BEARER_TOKEN")
-    if not token:
-        print("::warning::未配置 X_BEARER_TOKEN，跳过 X")
     posts, failures, history, launches = [], [], [], None
-    for source in (["X"] if token else []) + list(FEEDS):
+    for source in FEEDS:
         try:
             items = list(fetch(source))
             if args.site and source == NEWS:
@@ -252,7 +229,7 @@ def main():
         except Exception as exc:
             failures.append(STATUS)
             print(f"::error::{STATUS} 抓取失败 {type(exc).__name__}")
-        build(history, now, failures, {**FEEDS, STATUS: HISTORY}, token, match, outages, launches)
+        build(history, now, failures, {**FEEDS, STATUS: HISTORY}, match, outages, launches)
     seen = json.loads(args.state.read_text("utf-8")) if args.state.exists() else {}
     pending, subject, body = digest(posts, seen, now)
     print(f"新提醒 {len(pending)} 条")
