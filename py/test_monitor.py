@@ -69,7 +69,8 @@ class MonitorTests(unittest.TestCase):
     @patch.dict(os.environ, dict(SMTP_HOST="example", SMTP_USER="me", SMTP_PASSWORD="test",
                                  MAIL_TO="recipient"), clear=True)
     @patch("monitor.smtplib.SMTP_SSL")
-    def test_mail_login(self, smtp):
+    @patch("sys.stdout")
+    def test_mail_login(self, stdout, smtp):
         client = smtp.return_value
         client.esmtp_features = {"auth": "PLAIN LOGIN"}
         app.send("test", "message")
