@@ -85,7 +85,7 @@ class MonitorTests(unittest.TestCase):
     @patch("monitor.parse_feed")
     @patch("monitor.send")
     def test_delivery(self, send, parse, session, stdout):
-        parse.return_value = [post("We have reset limits.")]
+        parse.return_value = [app.Post("OpenAI", "https://example.org/post", datetime.now(app.UTC), "We have reset limits.")]
         with tempfile.TemporaryDirectory() as tmp:
             state = Path(tmp) / "sent.json"
             with patch.object(sys, "argv", ["monitor", "--send", "--state", str(state)]):
