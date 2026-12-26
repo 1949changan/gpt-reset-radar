@@ -1,12 +1,12 @@
 # Reset Radar · GPT 额度重置情报
 
-[打开在线看板](https://visuals-ai.github.io/gpt-reset-notification/) · [查看采集任务](https://github.com/Visuals-AI/gpt-reset-notification/actions/workflows/monitor.yml) · [打赏支持](https://visuals-ai.github.io/gpt-reset-notification/#donate)
+[打开在线看板](https://visuals-ai.github.io/gpt-reset-radar/) · [查看采集任务](https://github.com/Visuals-AI/gpt-reset-radar/actions/workflows/monitor.yml) · [打赏支持](https://visuals-ai.github.io/gpt-reset-radar/#donate)
 
 Reset Radar 每 3 小时检查 ChatGPT 和 Codex 的公开重置消息。你可以查看下一次重置预告、按日历回看原帖，或比较服务故障、重大节日和模型发布后 24 小时内出现重置记录的比例。
 
 直接看网页无需登录。自行部署后，可通过 SMTP 接收邮件。项目不读取个人用量，也不会操作账户或兑换重置券。
 
-[![深色看板预览，含重置概率、日历、事件统计与情报动态](docs/dashboard.png)](https://visuals-ai.github.io/gpt-reset-notification/)
+[![深色看板预览，含重置概率、日历、事件统计与情报动态](docs/dashboard.png)](https://visuals-ai.github.io/gpt-reset-radar/)
 
 截图展示采集时的历史快照。最新消息以在线页面的更新时间为准。
 
