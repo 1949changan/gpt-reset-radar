@@ -10,7 +10,7 @@ on:
       mode:
         description: 运行模式
         type: choice
-        options: [preview, test-mail, send]
+        options: [preview, test-mail, send, briefing]
         default: preview
 
 permissions:
@@ -60,6 +60,7 @@ jobs:
         run: |
           case "$MODE" in
             preview) python py/monitor.py ;;
+            briefing) python py/monitor.py --briefing ;;
             test-mail) python py/monitor.py --test-mail ;;
             send)
               rm -f site/data.js

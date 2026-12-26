@@ -40,7 +40,7 @@ class MonitorTests(unittest.TestCase):
 
     def test_dedup_and_update(self):
         plan = post("We'll reset limits tomorrow at 8 PM PT.")
-        pending, _, body = app.digest([plan, plan], {}, NOW)
+        pending, _, body, _ = app.digest([plan, plan], {}, NOW)
         self.assertEqual(len(pending), 1)
         self.assertIn("8 PM PT", body)
         self.assertIn("2026-12-26 03:00", body)

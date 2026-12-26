@@ -47,13 +47,17 @@ def analyze(rows, now):
                 activeDays=sum(start <= d < today for d in days))
 
 
-def build(posts, now, failures, feeds, match, outages, launches):
+def collect_rows(posts, match):
     unique = {}
     for post in posts:
         row = record(post, match)
         if row and (row["archive"] or row["url"] not in unique):
             unique[row["url"]] = row
-    rows = sorted(unique.values(), key=lambda r: r["time"], reverse=True)
+    return sorted(unique.values(), key=lambda r: r["time"], reverse=True)
+
+
+def build(posts, now, failures, feeds, match, outages, launches):
+    rows = collect_rows(posts, match)
     sources = {name: name not in failures for name in feeds}
     data = dict(updated=now.isoformat(), rows=rows, sources=sources, stats=analyze(rows, now))
     data["events"] = analyze_events(rows, now, outages, launches)

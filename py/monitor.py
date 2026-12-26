@@ -128,30 +128,26 @@ def match(post):
         return kind, snippet[offset:offset + 1050], line
 
 
-def digest(posts, seen, now):
+def digest(posts, seen, now, history=None):
     pending = {}
-    blocks = []
-    kinds = set()
+    alerts = []
     for post in sorted(posts, key=lambda p: p.date, reverse=True):
         result = match(post)
         if not result:
             continue
-        kind, snippet, line = result
+        _, _, line = result
         tweet = re.fullmatch(r"https://x\.com/\w+/status/(\d+)", post.url)
         identity = "tweet:" + tweet[1] if tweet else post.url + "\n" + line
         key = hashlib.sha256(identity.encode()).hexdigest()
         if key in seen or key in pending:
             continue
         pending[key] = now.isoformat()
-        kinds.add(kind)
-        stamp = post.date.astimezone(BEIJING).strftime("%Y-%m-%d %H:%M")
-        blocks.append(f"【{kind}】{post.source}\n发布或更新于 {stamp}（北京时间）\n{snippet}\n{post.url}")
-    title = " / ".join(sorted(kinds))
-    intro = "以下为规则筛选的公告。重置时间、时区和适用套餐以原文为准，请在用量页确认到账。"
-    return pending, f"[GPT 额度] {title}（{len(blocks)} 条）", "\n\n".join([intro] + blocks)
+        alerts.append(post)
+    from briefing import compose
+    return pending, *compose(history if history is not None else posts, alerts, now, match)
 
 
-def send(subject, body):
+def send(subject, body, html=None):
     env = os.environ
     host, user, password = (env[k].strip() for k in ("SMTP_HOST", "SMTP_USER", "SMTP_PASSWORD"))
     port = int(env.get("SMTP_PORT") or 465)
@@ -172,6 +168,8 @@ def send(subject, body):
     message["From"] = sender
     message["To"] = env["MAIL_TO"]
     message.set_content(body)
+    if html:
+        message.add_alternative(html, subtype="html")
     context = ssl.create_default_context()
     client = smtplib.SMTP_SSL(host, port, timeout=30, context=context) if port == 465 else smtplib.SMTP(host, port, timeout=30)
     with client:
@@ -196,6 +194,7 @@ def main():
     parser.add_argument("--site", action="store_true")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--send", action="store_true")
+    mode.add_argument("--briefing", action="store_true")
     mode.add_argument("--test-mail", action="store_true")
     args = parser.parse_args()
     if args.test_mail:
@@ -217,7 +216,7 @@ def main():
     def fetch(source):
         response = session.get(FEEDS[source], timeout=30)
         response.raise_for_status()
-        start = now - timedelta(days=180) if args.site and source in (ARCHIVE, NEWS) else since
+        start = now - timedelta(days=180) if source == ARCHIVE or (args.site and source == NEWS) else since
         return parse_feed(source, response.content, start)
 
     posts, failures, history, launches = [], [], [], None
@@ -247,16 +246,21 @@ def main():
             print(f"::error::{STATUS} 抓取失败 {type(exc).__name__}")
         build(history, now, failures, {**FEEDS, STATUS: HISTORY}, match, outages, launches)
     seen = json.loads(args.state.read_text("utf-8")) if args.state.exists() else {}
-    pending, subject, body = digest(posts, seen, now)
+    pending, subject, body, html = digest(posts, {} if args.briefing else seen, now, history)
     print(f"新提醒 {len(pending)} 条")
-    if not args.send:
+    if args.briefing:
+        if not pending:
+            print("没有可供补发的情报")
+            return 1
+        send(subject, body, html)
+    elif not args.send:
         if pending:
             print(subject, body, sep="\n")
     elif not all(os.getenv(k) for k in ("SMTP_HOST", "SMTP_USER", "SMTP_PASSWORD", "MAIL_TO")):
         print("::error::邮件配置不完整")
         return 1
     elif pending:
-        send(subject, body)
+        send(subject, body, html)
         seen.update(pending)
         recent = {k: v for k, v in seen.items() if datetime.fromisoformat(v) > now - timedelta(days=90)}
         args.state.parent.mkdir(parents=True, exist_ok=True)
