@@ -1,5 +1,6 @@
 const $=id=>document.getElementById(id)
 const paths={
+ heart:'M12 21 3 12C-3 4 7 0 12 7 17 0 27 4 21 12Z',
  database:'M4 6a8 3 0 1 0 16 0 8 3 0 1 0-16 0v12a8 3 0 0 0 16 0V6M4 12a8 3 0 0 0 16 0',
  git:'M9 21v-4c-5 2-5-2-7-2m13 6v-4c0-1-.3-1.5-1-2 3-.3 6-1 6-6 0-1-.3-2-1-3 .3-1 .3-2 0-3-1 0-2 0-4 1a13 13 0 0 0-6 0C7 3 6 3 5 3c-.3 1-.3 2 0 3-2 2-2 8 5 9-.7.5-1 1-1 2',
  refresh:'M20 11a8 8 0 1 0-2 7M20 4v7h-7',
@@ -179,4 +180,20 @@ for(const [key,name,description] of categories){
  add(foot,'span','查看明细 ›','view')
  if(pending)add(btn,'span',pending+' 起事件仍在观察中')
  btn.onclick=()=>showEvents(group,name,description)
+}
+
+$('support').onclick=()=>{
+ modal('打赏支持',['感谢支持 Reset Radar！请用对应应用扫码，或长按保存图片。'])
+ const group=add($('modal'),'div','','donations')
+ for(const [name,file] of [['微信','wechat.png'],['支付宝','alipay.png']]){
+  const card=add(group,'div')
+  const a=add(card,'a')
+  a.href=file
+  a.download=file
+  const img=add(a,'img')
+  img.alt=name+'打赏码'
+  img.src=file
+  add(card,'b',name)
+  add(a,'span','保存图片')
+ }
 }
