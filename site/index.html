@@ -5,7 +5,7 @@
 <meta name="description" content="追踪 ChatGPT 和 Codex 额度重置公告，查看历史记录与事件后 24 小时的重置比例。">
 <link rel="icon" href="radar.svg">
 <title>Reset Radar · GPT 重置情报</title>
-<link rel="stylesheet" href="style.css?v=scope3">
+<link rel="stylesheet" href="style.css?v=history1">
 <header><div class="wrap">
   <a class="brand" href="./"><img src="radar.svg" width="35" height="35" alt="">Reset Radar</a>
   <nav><a href="#donate" id="support" aria-label="打赏支持"><i data-icon="heart"></i>打赏<span>支持</span></a><button id="sources"><i data-icon="database"></i>数据源</button><a href="https://github.com/Visuals-AI/gpt-reset-radar" target="_blank" rel="noopener"><i data-icon="git"></i>GitHub</a></nav>
@@ -14,7 +14,12 @@
   <div class="heading"><h1>GPT 重置情报</h1><div class="status"><span id="updated"></span><button id="refresh" title="重新载入数据" aria-label="重新载入数据"><i data-icon="refresh"></i></button></div></div>
   <div class="grid">
     <section class="hero">
-      <div class="radar" aria-hidden="true"><div class="beam"></div><canvas width="960" height="960" id="scope"></canvas></div>
+      <div class="trend" hidden>
+        <div class="row"><b>重置趋势</b><output id="readout"></output></div>
+        <svg id="history" viewBox="0 0 320 132" role="img" aria-label="截至各日，近七天有重置完成记录的天数"></svg>
+        <input type="range" id="cursor" min="0" aria-label="滑动查看近七天有重置记录的天数">
+        <div class="row" id="dates"></div>
+      </div>
       <button class="label" id="why">重置概率参考<i data-icon="info"></i></button>
       <div class="metric"><strong id="rate"></strong><span id="badge"></span></div>
       <div id="basis"></div>
@@ -64,6 +69,5 @@
     })
   }
 </script>
-<script src="scope.js" defer></script>
-<script src="data.js" defer></script><script src="app.js?v=scope3" defer></script>
+<script src="data.js" defer></script><script src="app.js?v=history1" defer></script>
 </html>

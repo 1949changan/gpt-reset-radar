@@ -34,7 +34,7 @@ const ratio=(a,b)=>Math.round(100*a/b)
 const enough=active?s.plans>=5:s.days>=14
 $('rate').innerHTML=enough?(active?ratio(s.hits,s.plans):ratio(s.activeDays,s.days))+'<small>%</small>':'—'
 $('badge').textContent=!enough?'样本不足':active?'有预告':'日常基准'
-$('basis').textContent=active?'历史 '+s.plans+' 条预告中，'+s.hits+' 条在 24 小时内有完成记录':'过去 '+s.days+' 天中，'+s.activeDays+' 天有完成记录'
+$('basis').textContent=active?s.plans+' 条预告中，'+s.hits+' 条在 24 小时内有完成记录':'过去 '+s.days+' 天中，'+s.activeDays+' 天有完成记录'
 const titles={
  '2136595292728484104':'圣诞首轮重置已基本完成，第二轮预计 12 月 27 日 08:00 前生效',
  '2136547424890200433':'圣诞首轮重置预计 12 月 26 日 05:00 前生效',
@@ -177,4 +177,52 @@ for(const [key,name,description] of categories){
  if(pending)add(btn,'span',pending+' 起事件仍在观察中')
  btn.onclick=()=>showEvents(group,name,description)
 }
+}
+if(window.snapshot) renderResetHistory(window.snapshot)
+
+function renderResetHistory({rows,updated}){
+ const dayMs=86400000
+ const dayOf=t=>Math.floor((Date.parse(t)+8*3600000)/dayMs)
+ const archive=rows.filter(row=>row.archive)
+ const dates=new Set(archive.filter(row=>row.done).map(row=>dayOf(row.time)))
+ const end=dayOf(updated)
+ const start=Math.max(end-89,Math.min(...archive.map(row=>dayOf(row.time)))+6)
+ if(end<=start)return
+ const label=d=>new Date(d*dayMs).toISOString().slice(5,10).replace('-','/')
+ const series=Array.from({length:end-start+1},(_,i)=>{
+   let count=0
+   for(let j=0;j<7;j++)if(dates.has(start+i-j))count++
+   return count
+ })
+ const max=Math.max(2,...series)
+ const x=i=>20+296*i/(series.length-1)
+ const y=v=>119-105*v/max
+ const points=series.map((v,i)=>x(i)+','+y(v)).join(' ')
+ const chart=$('history')
+ chart.innerHTML='<defs><linearGradient id="wash" x2="0" y2="1"><stop stop-color="#2ee6ff" stop-opacity=".48"/><stop offset="1" stop-color="#298cff" stop-opacity=".03"/></linearGradient></defs>'
+ for(let i=0;i<=max;i++){
+  chart.innerHTML+='<path d="M20 '+y(i)+'H316" stroke="#39617a" stroke-opacity=".65" stroke-dasharray="3 4"/><text x="1" y="'+(y(i)+4)+'" font-size="11" fill="#9dafc7">'+i+'</text>'
+ }
+ chart.innerHTML+='<polygon points="20,119 '+points+' 316,119" fill="url(#wash)"/>'+
+  '<polyline points="'+points+'" stroke="#55e6ff" stroke-width="2" fill="none" stroke-linejoin="round"/>'+
+  '<g id="focusDay"><line y1="6" y2="120" stroke="#97eaff" stroke-dasharray="3 3"/><circle r="8" fill="#52e5ff44"/><circle r="3.5" fill="#c6ffff" stroke="#15dcff"/></g>'
+ const slider=$('cursor')
+ slider.max=series.length-1
+ slider.value=slider.max
+ slider.oninput=()=>{
+  const i=Number(slider.value)
+  const focus=$('focusDay')
+  focus.setAttribute('transform','translate('+x(i)+' 0)')
+  focus.querySelectorAll('circle').forEach(c=>c.setAttribute('cy',y(series[i])))
+  const value=label(start+i)+' · 近 7 天有 '+series[i]+' 天重置'
+  $('readout').textContent=value
+  slider.setAttribute('aria-valuetext',value)
+ }
+ slider.oninput()
+ for(const d of [start,Math.floor((start+end)/2),end]){
+  const span=document.createElement('span')
+  span.textContent=label(d)
+  $('dates').append(span)
+ }
+ chart.closest('.trend').hidden=false
 }
