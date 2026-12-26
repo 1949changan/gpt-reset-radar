@@ -77,6 +77,18 @@ class MonitorTests(unittest.TestCase):
         client.auth.assert_called_once_with("LOGIN", client.auth_login, initial_response_ok=False)
         client.send_message.assert_called_once()
 
+    @patch.dict(os.environ, dict(SMTP_HOST="smtp.126.com", SMTP_USER="name",
+                                SMTP_PASSWORD="test", MAIL_TO="recipient"), clear=True)
+    @patch("monitor.smtplib.SMTP_SSL")
+    def test_check_mailbox_before_login(self, smtp):
+        with self.assertRaisesRegex(ValueError, "SMTP_USER"):
+            app.send("test", "message")
+        os.environ["SMTP_USER"] = "name@126.com"
+        os.environ["MAIL_FROM"] = "other@126.com"
+        with self.assertRaisesRegex(ValueError, "MAIL_FROM"):
+            app.send("test", "message")
+        smtp.assert_not_called()
+
     @patch("sys.stdout")
     @patch.dict(os.environ, dict(SMTP_HOST="example", SMTP_USER="me", SMTP_PASSWORD="test",
                                 MAIL_TO="recipient"), clear=True)

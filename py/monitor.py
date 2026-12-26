@@ -155,9 +155,20 @@ def send(subject, body):
     env = os.environ
     host, user, password = (env[k].strip() for k in ("SMTP_HOST", "SMTP_USER", "SMTP_PASSWORD"))
     port = int(env.get("SMTP_PORT") or 465)
+    sender = (env.get("MAIL_FROM") or user).strip()
+    if host.lower() == "smtp.126.com" or user.lower().endswith("@126.com"):
+        if host.lower() != "smtp.126.com":
+            raise ValueError("126 邮箱请核对 SMTP_HOST，应为 smtp.126.com")
+        if not re.fullmatch(r"[^@\s]+@126\.com", user, re.I):
+            raise ValueError("126 邮箱的 SMTP_USER 应填写完整邮箱地址")
+        if sender.lower() != user.lower():
+            raise ValueError("请核对 MAIL_FROM 与 SMTP_USER 是否为同一邮箱地址")
+        if not password or any(ch.isspace() for ch in password):
+            raise ValueError("SMTP_PASSWORD 为空或含空白字符，请检查客户端授权码")
+        print("126 邮箱服务器、登录名格式与发件地址检查通过")
     message = EmailMessage()
     message["Subject"] = subject
-    message["From"] = env.get("MAIL_FROM") or user
+    message["From"] = sender
     message["To"] = env["MAIL_TO"]
     message.set_content(body)
     context = ssl.create_default_context()
@@ -187,7 +198,11 @@ def main():
     mode.add_argument("--test-mail", action="store_true")
     args = parser.parse_args()
     if args.test_mail:
-        send("[GPT 额度] 测试邮件", "邮件通道已连通。这是一封测试邮件。")
+        try:
+            send("[GPT 额度] 测试邮件", "邮件通道已连通。这是一封测试邮件。")
+        except smtplib.SMTPAuthenticationError as exc:
+            print(f"::error::SMTP 登录被拒绝（{exc.smtp_code}），请核对授权码状态、服务是否开启和登录安全限制")
+            return 1
         return 0
     now = datetime.now(UTC)
     since = now - timedelta(hours=72)
