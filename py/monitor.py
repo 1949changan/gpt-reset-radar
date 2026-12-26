@@ -198,7 +198,7 @@ def send(subject, body):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--state", type=Path, default=Path(".state/sent.json"))
+    parser.add_argument("--state", type=Path, default=Path(__file__).resolve().parents[1] / ".state/sent.json")
     parser.add_argument("--site", action="store_true")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--send", action="store_true")

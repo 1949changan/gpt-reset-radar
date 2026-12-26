@@ -58,4 +58,4 @@ def build(posts, now, failures, feeds, token, match, outages, launches):
     sources["X API"] = "X" not in failures if token else None
     data = dict(updated=now.isoformat(), rows=rows, sources=sources, stats=analyze(rows, now))
     data["events"] = analyze_events(rows, now, outages, launches)
-    Path("site/data.js").write_text("window.snapshot=" + json.dumps(data, ensure_ascii=False) + ";\n", "utf8")
+    (Path(__file__).resolve().parents[1] / "site/data.js").write_text("window.snapshot=" + json.dumps(data, ensure_ascii=False) + ";\n", "utf8")

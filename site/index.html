@@ -2,17 +2,19 @@
 <html lang="zh-CN">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="追踪 ChatGPT 和 Codex 额度重置公告，查看历史记录与事件后 24 小时的重置比例。">
+<link rel="icon" href="radar.svg">
 <title>Reset Radar · GPT 重置情报</title>
-<link rel="stylesheet" href="style.css?v=donate2">
+<link rel="stylesheet" href="style.css?v=scope3">
 <header><div class="wrap">
-  <a class="brand" href="./"><svg width="36" height="36" viewBox="0 0 36 36" fill="none" stroke="white" stroke-width="2.3"><rect width="36" height="36" rx="11" fill="#255df5" stroke="none"/><path d="M29 18A11 11 0 1 1 18 7M24 18A6 6 0 1 1 18 12M18 18 28 8" stroke-linecap="round"/></svg>Reset Radar</a>
+  <a class="brand" href="./"><img src="radar.svg" width="35" height="35" alt="">Reset Radar</a>
   <nav><a href="#donate" id="support" aria-label="打赏支持"><i data-icon="heart"></i>打赏<span>支持</span></a><button id="sources"><i data-icon="database"></i>数据源</button><a href="https://github.com/Visuals-AI/gpt-reset-notification" target="_blank" rel="noopener"><i data-icon="git"></i>GitHub</a></nav>
 </div></header>
 <main class="wrap">
   <div class="heading"><h1>GPT 重置情报</h1><div class="status"><span id="updated"></span><button id="refresh" title="重新载入数据" aria-label="重新载入数据"><i data-icon="refresh"></i></button></div></div>
   <div class="grid">
     <section class="hero">
-      <div class="radar" aria-hidden="true"><div class="beam"></div><svg viewBox="-160 -160 320 320" id="scope"></svg></div>
+      <div class="radar" aria-hidden="true"><div class="beam"></div><canvas width="960" height="960" id="scope"></canvas></div>
       <button class="label" id="why">重置概率参考<i data-icon="info"></i></button>
       <div class="metric"><strong id="rate"></strong><span id="badge"></span></div>
       <div id="basis"></div>
@@ -62,5 +64,6 @@
     })
   }
 </script>
-<script src="data.js" defer></script><script src="app.js?v=donate2" defer></script>
+<script src="scope.js" defer></script>
+<script src="data.js" defer></script><script src="app.js?v=scope3" defer></script>
 </html>

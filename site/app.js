@@ -13,15 +13,6 @@ function icon(key,size=18){
  return '<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[key]+'"/></svg>'
 }
 document.querySelectorAll('i[data-icon]').forEach(i=>i.innerHTML=icon(i.dataset.icon))
-const scope=$('scope')
-let rings='<g fill="none" stroke="#729df6" stroke-opacity=".54"><path d="M-150 0H150M0-150V150M-101-101L101 101M-101 101L101-101" stroke-dasharray="3 4"/>'
-for(let r of [31,64,97,131,146]) rings+='<circle r="'+r+'"/>'
-for(let i=0;i<120;i++)rings+='<path transform="rotate('+i*3+')" d="M0 -140v'+(i%5?3:7)+'"/>'
-rings+='</g>'
-for(let [x,y,r] of [[0,0,7],[58,-72,5],[-55,-32,4],[78,33,4],[-26,86,3]]){
- rings+='<g transform="translate('+x+' '+y+')" fill="#2868ff"><circle r="'+3*r+'" opacity=".13"/><circle r="'+1.9*r+'" opacity=".22"/><circle r="'+r+'" stroke="white" stroke-width="1.6"/></g>'
-}
-scope.innerHTML=rings
 if (!window.snapshot) {
  $('updated').textContent='数据加载失败，请刷新重试'
  $('updated').parentNode.classList.add('warn')
