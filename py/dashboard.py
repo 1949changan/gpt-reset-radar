@@ -66,7 +66,9 @@ def build(posts, now, failures, feeds, match, outages, launches):
     rows = collect_rows(posts, match)
     sources = {name: name not in failures for name in feeds}
     data = dict(updated=now.isoformat(), rows=rows, sources=sources, stats=analyze(rows, now))
-    from briefing import forecast
+    from briefing import forecast, active_plan, percentage
+    data["activePlan"] = active_plan(rows, now)
+    data["probability"] = percentage(data["stats"], data["activePlan"])
     data["forecastTitle"] = forecast(rows, now)[0]
     data["events"] = analyze_events(rows, now, outages, launches)
     (Path(__file__).resolve().parents[1] / "site/data.js").write_text("window.snapshot=" + json.dumps(data, ensure_ascii=False) + ";\n", "utf8")

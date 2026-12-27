@@ -33,14 +33,31 @@ def deadline(quote, posted):
     return target.astimezone(BEIJING), " 前" if relation != "at" else ""
 
 
+THRESHOLD = 70
+
+
+def active_plan(rows, now):
+    latest = next((r for r in rows if r["plan"] or r["done"]), None)
+    if not latest or not latest["plan"]:
+        return False
+    posted = datetime.fromisoformat(latest["time"])
+    timing = deadline(latest["quote"], posted)
+    return timedelta(0) <= now-posted < timedelta(days=1) and (not timing or timing[0] > now)
+
+
+def percentage(stats, active):
+    a, b, minimum = ((stats["hits"], stats["plans"], 5) if active else
+                     (stats["activeDays"], stats["days"], 14))
+    return (200*a+b)//(2*b) if b >= minimum else None
+
+
 def forecast(rows, now):
     latest = next((r for r in rows if r["plan"] or r["done"]), None)
     title = "暂无明确的下次重置时间"
     basis = "尚未找到有效的重置预告。"
-    active = False
+    active = active_plan(rows, now)
     if latest:
         posted = datetime.fromisoformat(latest["time"])
-        active = latest["plan"] and timedelta(0) <= now-posted < timedelta(days=1)
         timing = deadline(latest["quote"], posted) if latest["plan"] else None
         if timing and timing[0] <= now:
             active = False
@@ -61,23 +78,29 @@ def forecast(rows, now):
             basis = "已有重置完成消息，尚未看到下一轮预告。"
     stats = analyze(rows, now)
     if active:
-        a, b, minimum = stats["hits"], stats["plans"], 5
+        a, b = stats["hits"], stats["plans"]
         note = f"过去 {b} 条已观察满 24 小时的预告中，{a} 条在发帖后 24 小时内出现完成记录。"
         label = "预告后 24 小时重置概率参考"
     else:
-        a, b, minimum = stats["activeDays"], stats["days"], 14
+        a, b = stats["activeDays"], stats["days"]
         note = f"最近 {b} 个完整自然日中，有 {a} 天出现重置完成记录。"
         label = "日常重置频率参考"
-    rate = f"{(200*a+b)//(2*b)}%" if b >= minimum else "样本不足"
+    value = percentage(stats, active)
+    rate = f"{value}%" if value is not None else "样本不足"
     return title, basis, label, rate, note
 
 
-def compose(history, alerts, now, match):
+def compose(history, alerts, now, match, *, probability_only=False):
     rows = collect_rows(history, match)
     title, basis, label, rate, note = forecast(rows, now)
     subject = f"[Reset Radar] {title}（北京时间） · {label} {rate}"
     stamp = now.astimezone(BEIJING).strftime("%Y-%m-%d %H:%M")
     caveat = "历史比例仅供参考，不能保证个人账号在预告时间前到账。"
+    if probability_only:
+        title = "重置概率提醒 · 暂无明确预告"
+        subject = f"[Reset Radar] 重置概率参考 {rate} · 暂无明确预告"
+        basis = f"首页日常基准达到 {THRESHOLD}% 提醒线，尚无具体重置时间。"
+        caveat = "历史频率不能预测个人账号何时到账。"
     plain = [title + "（北京时间）", basis, label + " " + rate, note, caveat, "情报依据"]
     blocks = []
     for post in alerts:
@@ -91,6 +114,10 @@ def compose(history, alerts, now, match):
         <div style="color:#a9bfd6;font-size:13px">{escape(source)}</div>
         <p style="margin:6px 0;color:#ebf5ff">{escape(row['quote'])}</p>
         <a href="{escape(post.url)}" style="color:#63e8ff">查看原帖 ↗</a></div>""")
+    if probability_only:
+        evidence = "统计来自 Retro AI Tracker 的 Codex 重置完成记录。同一天多次重置只计一天，不含可兑换重置券。"
+        plain.append(evidence)
+        blocks.append(f'<p style="color:#bed1e5">{evidence}</p>')
     plain.append(SITE)
     html = f"""<!doctype html><html lang="zh-CN"><meta charset="utf-8">
     <body style="margin:0;background:#070e1b">

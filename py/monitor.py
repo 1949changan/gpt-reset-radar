@@ -135,23 +135,70 @@ def match(post):
         return kind, snippet[offset:offset + 1050], line
 
 
-def digest(posts, seen, now, history=None):
-    pending = {}
-    alerts = []
+def message_key(post, line):
+    tweet = re.fullmatch(r"https://x\.com/\w+/status/(\d+)", post.url)
+    identity = "tweet:" + tweet[1] if tweet else post.url + "\n" + line
+    return hashlib.sha256(identity.encode()).hexdigest()
+
+
+def digest(posts, seen, now, history=None, *, manual=False):
+    from briefing import THRESHOLD, active_plan, compose, percentage
+    from dashboard import analyze, collect_rows
+
+    history = history if history is not None else posts
+    rows = collect_rows(history, match)
+    active = active_plan(rows, now)
+    rate = percentage(analyze(rows, now), active)
+    high = rate is not None and rate >= THRESHOLD
+    # A completion closes the previous round. A combined completion and
+    # announcement also opens a new round at the same instant.
+    ends = sorted({datetime.fromisoformat(r["time"]) for r in rows if r["done"]})
+
+    def round_key(start):
+        identity = "probability:" + (start.isoformat() if start else "initial")
+        return hashlib.sha256(identity.encode()).hexdigest()
+
+    boundary = ends[-1] if ends else None
+    previous = ends[-2] if len(ends) > 1 else None
+    probability_key = round_key(boundary)
+    already_sent = probability_key in seen
+    previous_alert = bool(boundary and round_key(previous) in seen)
+    # Recover announcements sent before the threshold was introduced.
+    for post in history:
+        result = match(post)
+        if not result or result[0] == "已宣布重置":
+            continue
+        if message_key(post, result[2]) not in seen:
+            continue
+        if boundary is None or post.date >= boundary:
+            already_sent = True
+        elif (not previous or post.date >= previous) and boundary-post.date <= timedelta(days=1):
+            previous_alert = True
+
+    pending, alerts = {}, []
     for post in sorted(posts, key=lambda p: p.date, reverse=True):
         result = match(post)
         if not result:
             continue
-        _, _, line = result
-        tweet = re.fullmatch(r"https://x\.com/\w+/status/(\d+)", post.url)
-        identity = "tweet:" + tweet[1] if tweet else post.url + "\n" + line
-        key = hashlib.sha256(identity.encode()).hexdigest()
-        if key in seen or key in pending:
+        kind, _, line = result
+        key = message_key(post, line)
+        if key in pending:
             continue
+        if not manual:
+            if key in seen:
+                continue
+            if kind == "已宣布重置":
+                if previous_alert and post.date == boundary:
+                    continue
+            elif already_sent or (boundary and post.date < boundary):
+                continue
         pending[key] = now.isoformat()
         alerts.append(post)
-    from briefing import compose
-    return pending, *compose(history if history is not None else posts, alerts, now, match)
+
+    probability_only = not manual and high and not active and not already_sent
+    if probability_only:
+        pending[probability_key] = now.isoformat()
+    return pending, *compose(history, alerts, now, match, probability_only=probability_only)
 
 
 def send(subject, body, html=None):
@@ -253,7 +300,7 @@ def main():
             print(f"::error::{STATUS} 抓取失败 {type(exc).__name__}")
         build(history, now, failures, {**FEEDS, STATUS: HISTORY}, match, outages, launches)
     seen = json.loads(args.state.read_text("utf-8")) if args.state.exists() else {}
-    pending, subject, body, html = digest(posts, {} if args.briefing else seen, now, history)
+    pending, subject, body, html = digest(posts, seen, now, history, manual=args.briefing)
     print(f"新提醒 {len(pending)} 条")
     if args.briefing:
         if not pending:

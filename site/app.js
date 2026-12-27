@@ -24,7 +24,7 @@ const local=t=>new Date(+new Date(t)+8*3600000).toISOString()
 const date=t=>local(t).slice(0,10)
 const stamp=t=>date(t).slice(5).replace('-','/')+' '+local(t).slice(11,16)
 const latest=rows.find(r=>r.done||r.plan)
-const active=latest?.plan && Date.parse(updated)-Date.parse(latest.time)<day
+const active=window.snapshot.activePlan ?? (latest?.plan && Date.parse(updated)-Date.parse(latest.time)<day)
 const stale=Date.now()-Date.parse(updated)>6*3600000
 const partial=Object.values(sources).includes(false)
 $('updated').textContent=(stale?'数据可能过期 · ':partial?'部分来源异常 · ':'更新于 ')+stamp(updated)+' 北京时间'
@@ -32,7 +32,8 @@ $('updated').parentNode.classList.toggle('warn',stale||partial)
 $('refresh').onclick=()=>location.reload()
 const ratio=(a,b)=>Math.round(100*a/b)
 const enough=active?s.plans>=5:s.days>=14
-$('rate').innerHTML=enough?(active?ratio(s.hits,s.plans):ratio(s.activeDays,s.days))+'<small>%</small>':'—'
+const probability=window.snapshot.probability ?? (active?ratio(s.hits,s.plans):ratio(s.activeDays,s.days))
+$('rate').innerHTML=enough?probability+'<small>%</small>':'—'
 $('badge').textContent=!enough?'样本不足':active?'有预告':'日常基准'
 $('basis').textContent=active?s.plans+' 条预告中，'+s.hits+' 条在 24 小时内有完成记录':'过去 '+s.days+' 天中，'+s.activeDays+' 天有完成记录'
 const titles={
@@ -63,6 +64,7 @@ $('why').onclick=()=>modal('如何估算重置概率',[
  '按最近一次采集时的情报判断。若最新重置消息含预告且发布未满 24 小时，显示历史预告后 24 小时内出现完成记录的比例。',
  '历史样本来自 Retro AI Tracker 的 Codex 存档。已满 24 小时的 '+s.plans+' 条预告里，'+s.hits+' 条随后出现完成记录。按发帖时间配对，同一完成记录可能对应多条预告。',
  '没有新预告时，显示最近 '+s.days+' 个完整北京时间自然日中有完成记录的天数比例（'+s.activeDays+' 天）。两种口径分别至少需要 5 条预告或 14 天样本。',
+ '首页概率达到 70% 时，即使没有预告也会提醒。明确预告不受门槛限制，同一轮自动提醒一次。',
  '存档存在漏报和延迟。统计不含重置券，故障、节日和发布的历史比例单独列出，不与预告概率相加，也无法保证个人账号到账。'
 ])
 $('sources').onclick=()=>modal('数据源',Object.entries(sources).map(([name,status])=>name+'　·　'+(status===null?'未配置':status?'采集成功':'采集失败')).concat('转引内容来自第三方存档，点开原帖可核对。日历按发帖时间归档。'))
