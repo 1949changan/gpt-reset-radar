@@ -30,3 +30,15 @@ class BriefingTests(unittest.TestCase):
         self.assertIn("样本不足", text)
         self.assertNotIn("<script>", html)
         self.assertIn("&lt;script&gt;", html)
+
+    def test_split_archive_announcement_and_duplicate(self):
+        from monitor import digest
+        posted = datetime(2026, 12, 27, 1, 21, tzinfo=timezone.utc)
+        announcement = Post("Retro AI Tracker 转引 @example", "https://x.com/example/status/123",
+                            posted, "Codex reset announced\nAnnounced: “Plus reset done. Tomorrow there is another one. Lands by 4pm PST.”")
+        now = posted + timedelta(hours=1)
+        pending, subject, _, _ = digest([announcement], {}, now)
+        self.assertEqual(len(pending), 1)
+        self.assertIn("12 月 28 日 08:00 前", subject)
+        self.assertIn("样本不足", subject)
+        self.assertFalse(digest([announcement], pending, now)[0])

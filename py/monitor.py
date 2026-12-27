@@ -105,6 +105,13 @@ SIGNAL = re.compile(
 
 def match(post):
     body = re.sub(r"https?://\S+", "", post.text.replace("**", ""))
+    if post.source.startswith(ARCHIVE):
+        from dashboard import archive_plan
+        summary = body.split("\n", 1)[-1].strip()
+        if "Banked reset:" in summary:
+            return None
+        if archive_plan(summary):
+            return "重置预告", summary[:1050], summary.lower()
     for m in re.finditer(r"(?:[^.!?\n]|(?<=\d)\.(?=\d))+[.!?]?", body):
         line = " ".join(m.group().lower().replace("’", "'").split())
         short_plan = (post.source.startswith(("X @", ARCHIVE)) and

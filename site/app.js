@@ -43,7 +43,7 @@ const titles={
  '2131602423676641488':'GPT-6.3 Astra 发布，额度重置已生效'
 }
 const id=r=>r?.url.split('/').pop()
-$('summary').textContent=active?(id(latest)==='2136595292728484104'?'第二轮重置预计 12 月 27 日 08:00 前生效':'近期有重置预告'):'暂无新的重置预告'
+$('summary').textContent=window.snapshot.forecastTitle || (active?'近期有重置预告':'暂无新的重置预告')
 $('detail').textContent=active?'预告时间 '+stamp(latest.time)+'  ·  '+latest.source.split('转引 ').pop():'仅供参考，实际到账请查看个人用量页'
 function modal(title,lines){
  const box=$('modal')

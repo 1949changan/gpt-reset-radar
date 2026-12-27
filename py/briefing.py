@@ -16,7 +16,9 @@ def deadline(quote, posted):
                r"(1[0-2]|0?[1-9])(?::([0-5]\d))?\s*(am|pm)\s*(pst|pdt|pt|utc)\b")
     other = (r"\b(by|before|at)\s+(1[0-2]|0?[1-9])(?::([0-5]\d))?\s*"
              r"(am|pm)\s*(pst|pdt|pt|utc)\s+(today|tomorrow)\b")
-    text = quote.lower()
+    # Some posts put the relative date and the time in consecutive sentences.
+    text = re.sub(r"\b(tomorrow|today)\b[^.!?]{0,100}\.\s+lands\s+(?=by |before |at )",
+                  r"\1 ", quote.lower())
     if found := re.search(pattern, text):
         when, relation, hours, minutes, period, tz = found.groups()
     elif found := re.search(other, text):

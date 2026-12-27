@@ -9,6 +9,13 @@ from events import analyze_events
 DAY = timedelta(days=1)
 
 
+def archive_plan(body):
+    if "Banked reset:" in body:
+        return False
+    return "Announced:" in body or bool(re.search(
+        r"second reset landing|tomorrow, we reset again", body, re.I))
+
+
 def record(post, match):
     if not post.url.startswith("https://"):
         return
@@ -18,8 +25,7 @@ def record(post, match):
         body = post.text.split("\n", 1)[-1].strip()
         excerpt = body.split("“", 1)[-1].split("”", 1)[0]
         done = "Completed:" in body
-        plan = "Announced:" in body or bool(re.search(
-            r"second reset landing|tomorrow, we reset again", excerpt, re.I))
+        plan = archive_plan(body)
         if "Banked reset:" in body:
             return
     elif result:
@@ -60,5 +66,7 @@ def build(posts, now, failures, feeds, match, outages, launches):
     rows = collect_rows(posts, match)
     sources = {name: name not in failures for name in feeds}
     data = dict(updated=now.isoformat(), rows=rows, sources=sources, stats=analyze(rows, now))
+    from briefing import forecast
+    data["forecastTitle"] = forecast(rows, now)[0]
     data["events"] = analyze_events(rows, now, outages, launches)
     (Path(__file__).resolve().parents[1] / "site/data.js").write_text("window.snapshot=" + json.dumps(data, ensure_ascii=False) + ";\n", "utf8")
